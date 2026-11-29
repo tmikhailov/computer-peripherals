@@ -60,10 +60,10 @@ int main() {
             double cpu_total  = cpu_capture + cpu_process + cpu_show + cpu_wait;
 
             std::printf("frames=%d  FPS=%.2f\n", frames, frames / wall_total);
-            std::printf("  Capture: %6.1f %% of CPU  (%.3f ms/frame)\n", 100.0 * cpu_capture / cpu_total, 1000.0 * cpu_capture / frames);
-            std::printf("  Process: %6.1f %% of CPU  (%.3f ms/frame)\n", 100.0 * cpu_process / cpu_total, 1000.0 * cpu_process / frames);
-            std::printf("  Show: %6.1f %% of CPU  (%.3f ms/frame)\n", 100.0 * cpu_show / cpu_total, 1000.0 * cpu_show / frames);
-            std::printf("  Wait: %6.1f %% of CPU  (%.3f ms/frame)\n", 100.0 * cpu_wait / cpu_total, 1000.0 * cpu_wait / frames);
+            std::printf("  Capture: %6.1f%%\n", 100.0 * cpu_capture / cpu_total);
+            std::printf("  Process: %6.1f%%\n", 100.0 * cpu_process / cpu_total);
+            std::printf("  Show:    %6.1f%%\n", 100.0 * cpu_show / cpu_total);
+            std::printf("  Wait:    %6.1f%%\n", 100.0 * cpu_wait / cpu_total);
         }
 
         if (c == 27)
