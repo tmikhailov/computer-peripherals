@@ -56,10 +56,10 @@ int main() {
         frames++;
 
         if (frames % 200 == 0) {
-            double wall_total = gen_time() - gen_start;
+            double gen_total = gen_time() - gen_start;
             double cpu_total  = cpu_capture + cpu_process + cpu_show + cpu_wait;
 
-            std::printf("frames=%d  FPS=%.2f\n", frames, frames / wall_total);
+            std::printf("frames=%d  FPS=%.2f\n", frames, frames / gen_total);
             std::printf("  Capture: %6.1f%%\n", 100.0 * cpu_capture / cpu_total);
             std::printf("  Process: %6.1f%%\n", 100.0 * cpu_process / cpu_total);
             std::printf("  Show:    %6.1f%%\n", 100.0 * cpu_show / cpu_total);
