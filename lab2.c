@@ -3,17 +3,17 @@
 
 int main(void) {
     double x = 0.5;
-    unsigned long long Ns[] = {
+    unsigned long long B[] = {
         1000000000,
         2000000000,
         5000000000,
         10000000000,
         20000000000
     };
-    int nN = sizeof(Ns) / sizeof(Ns[0]);
+    int n = sizeof(B) / sizeof(B[0]);
 
-    for (int j = 0; j < nN; ++j) {
-        unsigned long long N = Ns[j];
+    for (int j = 0; j < n; ++j) {
+        unsigned long long N = B[j];
         struct timespec start, end;
         double s = 0.0, t = x;
 
