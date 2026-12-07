@@ -23,21 +23,28 @@ void invert(const float *A, float *A_inv, int n, int m)
 
     if (!B || !R || !S || !T) {
         fprintf(stderr, "malloc failed\n");
-        free(B); free(R); free(S); free(T);
+        free(B);
+        free(R);
+        free(S);
+        free(T);
         exit(1);
     }
 
-    float norm1 = 0.0f, norm_inf = 0.0f;
+    float norm1 = 0.0f,
+    norm_inf = 0.0f;
 
     for (int j = 0; j < n; ++j) {
         float s = 0.0f;
         for (int i = 0; i < n; ++i) s += fabsf(A[i * n + j]);
-        if (s > norm1) norm1 = s;
+        if (s > norm1)
+            norm1 = s;
     }
     for (int i = 0; i < n; ++i) {
         float s = 0.0f;
-        for (int j = 0; j < n; ++j) s += fabsf(A[i * n + j]);
-        if (s > norm_inf) norm_inf = s;
+        for (int j = 0; j < n; ++j)
+            s += fabsf(A[i * n + j]);
+        if (s > norm_inf)
+            norm_inf = s;
     }
 
     const float scale = 1.0f / (norm1 * norm_inf);
