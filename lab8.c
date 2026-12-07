@@ -10,21 +10,27 @@ union ticks {
 };
 
 void fill_forward(int *x, int n) {
-    for (int i = 0; i < n; i++) x[i] = (i + 1) % n;
+    for (int i = 0; i < n; i++)
+        x[i] = (i + 1) % n;
 }
 
 void fill_backward(int *x, int n) {
-    for (int i = 0; i < n; i++) x[i] = (i - 1 + n) % n;
+    for (int i = 0; i < n; i++)
+        x[i] = (i - 1 + n) % n;
 }
 
 void fill_random(int *x, int n) {
     int *p = malloc(n * sizeof(int));
-    for (int i = 0; i < n; i++) p[i] = i;
+    for (int i = 0; i < n; i++)
+        p[i] = i;
     for (int i = n - 1; i > 0; i--) {
         int j = rand() % (i + 1);
-        int t = p[i]; p[i] = p[j]; p[j] = t;
+        int t = p[i];
+        p[i] = p[j];
+        p[j] = t;
     }
-    for (int i = 0; i < n; i++) x[p[i]] = p[(i + 1) % n];
+    for (int i = 0; i < n; i++)
+        x[p[i]] = p[(i + 1) % n];
     free(p);
 }
 
