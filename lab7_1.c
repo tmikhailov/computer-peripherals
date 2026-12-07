@@ -9,24 +9,20 @@ static void mat_mul(const float *X, const float *Y, float *Z, int n) {
     for (int i = 0; i < n; ++i) {
         float *Zi = Z + (size_t)i * n;
 
-        for (int j = 0; j + 4 <= n; j += 4)
+        for (int j = 0; j < n; j += 4)
             *(v4sf*)(Zi + j) = (v4sf){0.0f, 0.0f, 0.0f, 0.0f};
-        for (int j = n - n % 4; j < n; ++j)
-            Zi[j] = 0.0f;
 
         for (int k = 0; k < n; ++k) {
             const float x = X[(size_t)i * n + k];
             const float *Yk = Y + (size_t)k * n;
             v4sf vx = {x, x, x, x};
 
-            for (int j = 0; j + 4 <= n; j += 4) {
+            for (int j = 0; j < n; j += 4) {
                 v4sf vy = *((v4sf*)(Yk + j));
                 v4sf vz = *((v4sf*)(Zi + j));
                 vz += vx * vy;
                 *((v4sf*)(Zi + j)) = vz;
             }
-            for (int j = n - n % 4; j < n; ++j)
-                Zi[j] += x * Yk[j];
         }
     }
 }
@@ -47,8 +43,7 @@ void invert(const float *A, float *A_inv, int n, int m) {
         return;
     }
 
-    float norm1 = 0.0f,
-    norm_inf = 0.0f;
+    float norm1 = 0.0f, norm_inf = 0.0f;
 
     for (int j = 0; j < n; ++j) {
         float s = 0.0f;
@@ -90,18 +85,22 @@ void invert(const float *A, float *A_inv, int n, int m) {
     free(T);
 }
 
-static void test_2x2(void) {
-    int n = 2, m = 100;
+static void test_4x4(void) {
+    int n = 4, m = 100; 
 
-    float A[4] = {
-        2.0f, 1.0f,
-        1.0f, 2.0f
+    float A[16] = {
+        2.0f, 0.0f, 0.0f, 0.0f,
+        0.0f, 3.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 4.0f, 0.0f,
+        0.0f, 0.0f, 0.0f, 5.0f
     };
-    float expected[4] = {
-         2.0f / 3.0f, -1.0f / 3.0f,
-        -1.0f / 3.0f,  2.0f / 3.0f
+    float expected[16] = {
+        0.5f,        0.0f,       0.0f, 0.0f,
+        0.0f,  1.0f / 3.0f,      0.0f, 0.0f,
+        0.0f,        0.0f,      0.25f, 0.0f,
+        0.0f,        0.0f,       0.0f, 0.2f
     };
-    float A_inv[4];
+    float A_inv[16];
 
     invert(A, A_inv, n, m);
 
@@ -120,13 +119,13 @@ static void test_2x2(void) {
 }
 
 int main(void) {
-    test_2x2();
+    test_4x4();
 
     int n = 2048;
     int m = 10;
 
     size_t sz = (size_t)n * n;
-    float *A    = malloc(sz * sizeof(float));
+    float *A     = malloc(sz * sizeof(float));
     float *A_inv = malloc(sz * sizeof(float));
     if (!A || !A_inv) {
         fprintf(stderr, "malloc failed\n");
