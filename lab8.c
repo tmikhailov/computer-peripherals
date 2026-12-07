@@ -84,8 +84,12 @@ static const char *fmt_size(long n, char *buf) {
 int main(void) {
     srand(12345);
 
-    int *a   = NULL;
-    int cap = 0;
+    int max_n = 1 << 23;
+    int *a = malloc((size_t)max_n * sizeof(int));
+    if (!a) {
+        perror("malloc");
+        return 1;
+    }
 
     printf("%10s %14s %14s %14s\n",  "Bytes", "Forward", "Backward", "Random");
     printf("%10s %14s %14s %14s\n",  "size", "(cyc/elem)", "(cyc/elem)", "(cyc/elem)");
@@ -93,15 +97,6 @@ int main(void) {
     for (int e = 8; e <= 23; e++) {
         int n = 1 << e;
         int K = 10;
-
-        if (n > cap) {
-            free(a);
-            a = malloc((size_t)n * sizeof(int));
-            if (!a) { perror("malloc");
-                return 1;
-            }
-            cap = n;
-        }
 
         fill_forward(a, n);
         double c_forward = measure(a, n, K);
