@@ -27,7 +27,6 @@ static void mat_mul(const float *X, const float *Y, float *Z, int n) {
     }
 }
 
-
 static void mat_scale(const float *X, float s, float *Z, int n) {
     size_t total = (size_t)n * n;
     v4sf vs = {s, s, s, s};
@@ -116,21 +115,24 @@ void invert(const float *A, float *A_inv, int n, int m) {
 }
 
 int main(void) {
-
     int n = 2048;
     int m = 10;
 
     size_t sz = (size_t)n * n;
     float *A     = malloc(sz * sizeof(float));
     float *A_inv = malloc(sz * sizeof(float));
-    if (!A || !A_inv) {
+    float *P     = malloc(sz * sizeof(float));
+
+    if (!A || !A_inv || !P) {
         fprintf(stderr, "malloc failed\n");
+        free(A); free(A_inv); free(P);
         return 1;
     }
 
+    const float c = 0.02f / n;
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
-            A[i * n + j] = (i == j) ? 1.0f : 2.0f;
+            A[i * n + j] = (i == j) ? (1.0f + c) : c;
 
     struct timespec start, end;
     clock_gettime(CLOCK_MONOTONIC, &start);
@@ -143,7 +145,18 @@ int main(void) {
 
     printf("Time: %.6f s\n", result);
 
-    free(A);
-    free(A_inv);
+    mat_mul(A, A_inv, P, n);
+
+    float max = 0.0f;
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j) {
+            float e = (i == j) ? 1.0f : 0.0f;
+            float d = fabsf(P[i * n + j] - e);
+            if (d > max) max = d;
+        }
+
+    printf("max|A*A^-1 - E| = %g\n", max);
+
+    free(A); free(A_inv); free(P);
     return 0;
 }
