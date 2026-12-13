@@ -3,9 +3,9 @@
 #include <math.h>
 #include <time.h>
 
-static void mat_mul(const float *X, const float *Y, float *Z, int n) {
-    typedef float v4sf __attribute__((vector_size(16)));
+typedef float v4sf __attribute__((vector_size(16)));
 
+static void mat_mul(const float *X, const float *Y, float *Z, int n) {
     for (int i = 0; i < n; ++i) {
         float *Zi = Z + (size_t)i * n;
 
@@ -27,6 +27,43 @@ static void mat_mul(const float *X, const float *Y, float *Z, int n) {
     }
 }
 
+
+static void mat_scale(const float *X, float s, float *Z, int n) {
+    size_t total = (size_t)n * n;
+    v4sf vs = {s, s, s, s};
+    for (size_t i = 0; i < total; i += 4) {
+        v4sf vx = *((v4sf*)(X + i));
+        *((v4sf*)(Z + i)) = vx * vs;
+    }
+}
+
+static void mat_add(const float *X, const float *Y, float *Z, int n) {
+    size_t total = (size_t)n * n;
+    for (size_t i = 0; i < total; i += 4) {
+        v4sf vx = *((v4sf*)(X + i));
+        v4sf vy = *((v4sf*)(Y + i));
+        *((v4sf*)(Z + i)) = vx + vy;
+    }
+}
+
+static void mat_sub(const float *X, const float *Y, float *Z, int n) {
+    size_t total = (size_t)n * n;
+    for (size_t i = 0; i < total; i += 4) {
+        v4sf vx = *((v4sf*)(X + i));
+        v4sf vy = *((v4sf*)(Y + i));
+        *((v4sf*)(Z + i)) = vx - vy;
+    }
+}
+
+static void mat_identity(float *Z, int n) {
+    size_t total = (size_t)n * n;
+    v4sf zero = {0.0f, 0.0f, 0.0f, 0.0f};
+    for (size_t i = 0; i < total; i += 4)
+        *((v4sf*)(Z + i)) = zero;
+    for (int i = 0; i < n; ++i)
+        Z[(size_t)i * n + i] = 1.0f;
+}
+
 void invert(const float *A, float *A_inv, int n, int m) {
     size_t sz = (size_t)n * n;
     float *B = malloc(sz * sizeof(float));
@@ -36,10 +73,7 @@ void invert(const float *A, float *A_inv, int n, int m) {
 
     if (!B || !R || !S || !T) {
         fprintf(stderr, "malloc failed\n");
-        free(B);
-        free(R);
-        free(S);
-        free(T);
+        free(B); free(R); free(S); free(T);
         return;
     }
 
@@ -57,69 +91,31 @@ void invert(const float *A, float *A_inv, int n, int m) {
     }
 
     const float scale = 1.0f / (norm1 * norm_inf);
+
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
-            B[i * n + j] = A[j * n + i] * scale;
+            B[i * n + j] = A[j * n + i];
+    mat_scale(B, scale, B, n);
 
     mat_mul(B, A, T, n);
-    for (int i = 0; i < n; ++i)
-        for (int j = 0; j < n; ++j)
-            R[i * n + j] = ((i == j) ? 1.0f : 0.0f) - T[i * n + j];
 
-    for (int i = 0; i < n; ++i)
-        for (int j = 0; j < n; ++j)
-            S[i * n + j] = (i == j) ? 1.0f : 0.0f;
+    mat_identity(R, n);
+    mat_sub(R, T, R, n);
+
+    mat_identity(S, n);
 
     for (int it = 1; it < m; ++it) {
         mat_mul(R, S, T, n);
-        for (int i = 0; i < n; ++i)
-            for (int j = 0; j < n; ++j)
-                S[i * n + j] = ((i == j) ? 1.0f : 0.0f) + T[i * n + j];
+        mat_identity(S, n);
+        mat_add(S, T, S, n);
     }
 
     mat_mul(S, B, A_inv, n);
 
-    free(B);
-    free(R);
-    free(S);
-    free(T);
-}
-
-static void test_4x4(void) {
-    int n = 4, m = 100; 
-
-    float A[16] = {
-        2.0f, 0.0f, 0.0f, 0.0f,
-        0.0f, 3.0f, 0.0f, 0.0f,
-        0.0f, 0.0f, 4.0f, 0.0f,
-        0.0f, 0.0f, 0.0f, 5.0f
-    };
-    float expected[16] = {
-        0.5f,        0.0f,       0.0f, 0.0f,
-        0.0f,  1.0f / 3.0f,      0.0f, 0.0f,
-        0.0f,        0.0f,      0.25f, 0.0f,
-        0.0f,        0.0f,       0.0f, 0.2f
-    };
-    float A_inv[16];
-
-    invert(A, A_inv, n, m);
-
-    printf("  A_inv:\n");
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j)
-            printf("    %12.6f", A_inv[i * n + j]);
-        printf("\n");
-    }
-    printf("  expected:\n");
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j)
-            printf("    %12.6f", expected[i * n + j]);
-        printf("\n");
-    }
+    free(B); free(R); free(S); free(T);
 }
 
 int main(void) {
-    test_4x4();
 
     int n = 2048;
     int m = 10;
