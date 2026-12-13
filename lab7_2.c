@@ -13,9 +13,33 @@ static void mat_mul_blas(const float *X, const float *Y, float *Z, int n)
                 0.0f, Z, n);
 }
 
+static void mat_add_blas(const float *X, const float *Y, float *Z, int total)
+{
+    cblas_saxpy(total, 1.0f, Y, 1, Z, 1);
+}
+
+static void mat_sub_blas(const float *X, const float *Y, float *Z, int total)
+{
+    cblas_saxpy(total, -1.0f, Y, 1, Z, 1);
+}
+
+static void mat_scale_blas(const float *X, float alpha, float *Z, int total)
+{
+    cblas_sscal(total, alpha, Z, 1);
+}
+
+static void mat_identity(float *Z, int n)
+{
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j)
+            Z[i * n + j] = (i == j) ? 1.0f : 0.0f;
+}
+
 void invert(const float *A, float *A_inv, int n, int m)
 {
     size_t sz = (size_t)n * n;
+    int    total = n * n;
+
     float *B = malloc(sz * sizeof(float));
     float *R = malloc(sz * sizeof(float));
     float *S = malloc(sz * sizeof(float));
@@ -23,50 +47,41 @@ void invert(const float *A, float *A_inv, int n, int m)
 
     if (!B || !R || !S || !T) {
         fprintf(stderr, "malloc failed\n");
-        free(B);
-        free(R);
-        free(S);
-        free(T);
+        free(B); free(R); free(S); free(T);
         exit(1);
     }
 
-    float norm1 = 0.0f,
-    norm_inf = 0.0f;
+    float norm1 = 0.0f, norm_inf = 0.0f;
 
     for (int j = 0; j < n; ++j) {
         float s = 0.0f;
         for (int i = 0; i < n; ++i) s += fabsf(A[i * n + j]);
-        if (s > norm1)
-            norm1 = s;
+        if (s > norm1) norm1 = s;
     }
     for (int i = 0; i < n; ++i) {
         float s = 0.0f;
-        for (int j = 0; j < n; ++j)
-            s += fabsf(A[i * n + j]);
-        if (s > norm_inf)
-            norm_inf = s;
+        for (int j = 0; j < n; ++j) s += fabsf(A[i * n + j]);
+        if (s > norm_inf) norm_inf = s;
     }
 
     const float scale = 1.0f / (norm1 * norm_inf);
 
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
-            B[i * n + j] = A[j * n + i] * scale;
+            B[i * n + j] = A[j * n + i];
+    mat_scale_blas(B, scale, B, total);
 
     mat_mul_blas(B, A, T, n);
-    for (int i = 0; i < n; ++i)
-        for (int j = 0; j < n; ++j)
-            R[i * n + j] = ((i == j) ? 1.0f : 0.0f) - T[i * n + j];
 
-    for (int i = 0; i < n; ++i)
-        for (int j = 0; j < n; ++j)
-            S[i * n + j] = (i == j) ? 1.0f : 0.0f;
+    mat_identity(R, n);
+    mat_sub_blas(R, T, R, total);
+
+    mat_identity(S, n);
 
     for (int it = 1; it < m; ++it) {
         mat_mul_blas(R, S, T, n);
-        for (int i = 0; i < n; ++i)
-            for (int j = 0; j < n; ++j)
-                S[i * n + j] = ((i == j) ? 1.0f : 0.0f) + T[i * n + j];
+        mat_identity(S, n);
+        mat_add_blas(S, T, S, total);
     }
 
     mat_mul_blas(S, B, A_inv, n);
@@ -74,56 +89,26 @@ void invert(const float *A, float *A_inv, int n, int m)
     free(B); free(R); free(S); free(T);
 }
 
-static void test_2x2(void)
-{
-    int n = 2;
-    int m = 200;
-
-    float A[4] = {
-        2.0f, 1.0f,
-        1.0f, 2.0f
-    };
-    float expected[4] = {
-         2.0f / 3.0f, -1.0f / 3.0f,
-        -1.0f / 3.0f,  2.0f / 3.0f
-    };
-    float A_inv[4];
-
-    invert(A, A_inv, n, m);
-
-    printf("A_inv:\n");
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j)
-            printf("  %12.6f", A_inv[i * n + j]);
-        printf("\n");
-    }
-    printf("expected:\n");
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j)
-            printf("  %12.6f", expected[i * n + j]);
-        printf("\n");
-    }
-
-}
-
 int main(void)
 {
-    test_2x2();
-
     int n = 2048;
     int m = 10;
 
     size_t sz = (size_t)n * n;
-    float *A    = malloc(sz * sizeof(float));
+    float *A     = malloc(sz * sizeof(float));
     float *A_inv = malloc(sz * sizeof(float));
-    if (!A || !A_inv) {
+    float *P     = malloc(sz * sizeof(float));
+
+    if (!A || !A_inv || !P) {
         fprintf(stderr, "malloc failed\n");
+        free(A); free(A_inv); free(P);
         return 1;
     }
 
+    const float c = 0.02f / n;
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
-            A[i * n + j] = (i == j) ? 1.0f : 2.0f;
+            A[i * n + j] = (i == j) ? (1.0f + c) : c;
 
     struct timespec start, end;
     clock_gettime(CLOCK_MONOTONIC, &start);
@@ -137,7 +122,20 @@ int main(void)
     printf("N = %d, M = %d\n", n, m);
     printf("Time: %.6f s\n", result);
 
+    mat_mul_blas(A, A_inv, P, n);
+
+    float max = 0.0f;
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j) {
+            float e = (i == j) ? 1.0f : 0.0f;
+            float d = fabsf(P[i * n + j] - e);
+            if (d > max) max = d;
+        }
+
+    printf("max|A*A^-1 - E| = %g\n", max);
+
     free(A);
     free(A_inv);
+    free(P);
     return 0;
 }
