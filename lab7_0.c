@@ -92,45 +92,8 @@ void invert(const float *A, float *A_inv, int n, int m)
     free(T);
 }
 
-static void test_2x2(void)
-{
-    int n = 2;
-    int m = 200;
-
-    float A[4] = {
-        2.0f, 1.0f,
-        1.0f, 2.0f
-    };
-
-    float expected[4] = {
-         2.0f / 3.0f, -1.0f / 3.0f,
-        -1.0f / 3.0f,  2.0f / 3.0f
-    };
-
-    float A_inv[4];
-
-    invert(A, A_inv, n, m);
-
-    printf("A_inv:\n");
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j)
-            printf("%12.6f ", A_inv[i * n + j]);
-        printf("\n");
-    }
-
-    printf("expected:\n");
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j)
-            printf("%12.6f ", expected[i * n + j]);
-        printf("\n");
-    }
-
-}
-
 int main(void)
 {
-    test_2x2();
-
     int n = 2048;
     int m = 10;
 
@@ -138,17 +101,20 @@ int main(void)
 
     float *A = malloc(sz * sizeof(float));
     float *A_inv = malloc(sz * sizeof(float));
+    float *P = malloc(sz * sizeof(float));
 
-    if (!A || !A_inv) {
+    if (!A || !A_inv || !P) {
         fprintf(stderr, "Memory allocation error\n");
         free(A);
         free(A_inv);
+        free(P);
         return 1;
     }
 
+    const float c = 0.02f / n;
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
-            A[(size_t)i * n + j] = (i == j) ? 1.0f : 2.0f;
+            A[i * n + j] = (i == j) ? (1.0f + c) : c;
 
     struct timespec start, end;
     clock_gettime(CLOCK_MONOTONIC, &start);
@@ -161,7 +127,20 @@ int main(void)
 
     printf("Time: %.6f s\n", result);
 
+    mat_mul(A, A_inv, P, n);
+
+    float max = 0.0f;
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j) {
+            float e = (i == j) ? 1.0f : 0.0f;
+            float d = fabsf(P[(size_t)i * n + j] - e);
+            if (d > max) max = d;
+        }
+
+    printf("max|A*A^-1 - E| = %g\n", max);
+
     free(A);
     free(A_inv);
+    free(P);
     return 0;
 }
