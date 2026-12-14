@@ -13,17 +13,17 @@ static void mat_mul_blas(const float *X, const float *Y, float *Z, int n)
                 0.0f, Z, n);
 }
 
-static void mat_add_blas(const float *X, const float *Y, float *Z, int size)
+static void mat_add_blas(const float *Y, float *Z, int size)
 {
     cblas_saxpy(size, 1.0f, Y, 1, Z, 1);
 }
 
-static void mat_sub_blas(const float *X, const float *Y, float *Z, int size)
+static void mat_sub_blas(const float *Y, float *Z, int size)
 {
     cblas_saxpy(size, -1.0f, Y, 1, Z, 1);
 }
 
-static void mat_scale_blas(const float *X, float alpha, float *Z, int size)
+static void mat_scale_blas(float alpha, float *Z, int size)
 {
     cblas_sscal(size, alpha, Z, 1);
 }
@@ -66,14 +66,14 @@ void invert(const float *A, float *A_inv, int n, int m)
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
             B[i * n + j] = A[j * n + i];
-    mat_scale_blas(B, scale, B, size);
+    mat_scale_blas(scale, B, size);
 
     mat_mul_blas(B, A, T, n);
 
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
             R[i * n + j] = (i == j) ? 1.0f : 0.0f;
-    mat_sub_blas(R, T, R, size);
+    mat_sub_blas(T, R, size);
 
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
@@ -84,7 +84,7 @@ void invert(const float *A, float *A_inv, int n, int m)
         for (int i = 0; i < n; ++i)
             for (int j = 0; j < n; ++j)
                 S[i * n + j] = (i == j) ? 1.0f : 0.0f;
-        mat_add_blas(S, T, S, size);
+        mat_add_blas(T, S, size);
     }
 
     mat_mul_blas(S, B, A_inv, n);
@@ -112,7 +112,7 @@ int main(void)
         A[i] = 1.0f;
     }
     for (int i = 0; i < n; i++) {
-        A[i * n + i] = (float)n + 2.0f; 
+        A[i * n + i] = (float)n + 2.0f;
     }
 
     struct timespec start, end;
