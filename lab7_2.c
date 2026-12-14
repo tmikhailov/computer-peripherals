@@ -28,13 +28,6 @@ static void mat_scale_blas(const float *X, float alpha, float *Z, int total)
     cblas_sscal(total, alpha, Z, 1);
 }
 
-static void mat_identity(float *Z, int n)
-{
-    for (int i = 0; i < n; ++i)
-        for (int j = 0; j < n; ++j)
-            Z[i * n + j] = (i == j) ? 1.0f : 0.0f;
-}
-
 void invert(const float *A, float *A_inv, int n, int m)
 {
     size_t sz = (size_t)n * n;
@@ -73,14 +66,20 @@ void invert(const float *A, float *A_inv, int n, int m)
 
     mat_mul_blas(B, A, T, n);
 
-    mat_identity(R, n);
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j)
+            R[i * n + j] = (i == j) ? 1.0f : 0.0f;
     mat_sub_blas(R, T, R, total);
 
-    mat_identity(S, n);
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j)
+            S[i * n + j] = (i == j) ? 1.0f : 0.0f;
 
     for (int it = 1; it < m; ++it) {
         mat_mul_blas(R, S, T, n);
-        mat_identity(S, n);
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < n; ++j)
+                S[i * n + j] = (i == j) ? 1.0f : 0.0f;
         mat_add_blas(S, T, S, total);
     }
 
