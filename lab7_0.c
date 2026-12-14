@@ -111,10 +111,12 @@ int main(void)
         return 1;
     }
 
-    const float c = 0.02f / n;
-    for (int i = 0; i < n; ++i)
-        for (int j = 0; j < n; ++j)
-            A[i * n + j] = (i == j) ? (1.0f + c) : c;
+    for (int i = 0; i < n * n; i++) {
+        A[i] = 1.0f;
+    }
+    for (int i = 0; i < n; i++) {
+        A[i * n + i] = (float)n + 2.0f;
+    }
 
     struct timespec start, end;
     clock_gettime(CLOCK_MONOTONIC, &start);
